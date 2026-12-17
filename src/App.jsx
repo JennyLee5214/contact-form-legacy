@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import './App.css';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
 function App() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -9,33 +11,37 @@ function App() {
   const [isConfirm, setIsConfirm] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  // 前後の空白を除いた値。バリデーション・確認画面・送信データはすべてこの値を使う
+  // （空白のみの入力は未入力として扱う）。入力欄には入力されたままの値を残す。
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  const trimmedMessage = message.trim();
+
   const validate = () => {
-    let newErrors = {};
+    const newErrors = {};
 
     // 名前のバリデーション
-    if (!name) {
+    if (!trimmedName) {
       newErrors.name = '名前を入力してください';
-    } else if (name.length < 2) {
+    } else if (trimmedName.length < 2) {
       newErrors.name = '名前は2文字以上で入力してください';
-    } else if (name.length > 50) {
+    } else if (trimmedName.length > 50) {
       newErrors.name = '名前は50文字以内で入力してください';
     }
 
-    // メールのバリデーション
-    if (!email) {
+    // メールのバリデーション（ローカル部@ドメイン.TLD の形式で、空白や余分な @ を含まない）
+    if (!trimmedEmail) {
       newErrors.email = 'メールアドレスを入力してください';
-    } else if (email.indexOf('@') === -1) {
-      newErrors.email = '正しいメールアドレスを入力してください';
-    } else if (email.indexOf('.') === -1) {
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
       newErrors.email = '正しいメールアドレスを入力してください';
     }
 
     // メッセージのバリデーション
-    if (!message) {
+    if (!trimmedMessage) {
       newErrors.message = 'お問い合わせ内容を入力してください';
-    } else if (message.length < 10) {
+    } else if (trimmedMessage.length < 10) {
       newErrors.message = 'お問い合わせ内容は10文字以上で入力してください';
-    } else if (message.length > 1000) {
+    } else if (trimmedMessage.length > 1000) {
       newErrors.message = 'お問い合わせ内容は1000文字以内で入力してください';
     }
 
@@ -56,7 +62,11 @@ function App() {
 
   const handleSubmit = () => {
     // 送信処理（モック）
-    console.log('送信データ:', { name, email, message });
+    console.log('送信データ:', {
+      name: trimmedName,
+      email: trimmedEmail,
+      message: trimmedMessage,
+    });
     setIsSubmitted(true);
   };
 
@@ -86,15 +96,15 @@ function App() {
         <h1>入力内容の確認</h1>
         <div className="confirm-item">
           <label>お名前</label>
-          <p>{name}</p>
+          <p>{trimmedName}</p>
         </div>
         <div className="confirm-item">
           <label>メールアドレス</label>
-          <p>{email}</p>
+          <p>{trimmedEmail}</p>
         </div>
         <div className="confirm-item">
           <label>お問い合わせ内容</label>
-          <p>{message}</p>
+          <p>{trimmedMessage}</p>
         </div>
         <div className="button-group">
           <button type="button" onClick={handleBack} className="back-button">戻る</button>
