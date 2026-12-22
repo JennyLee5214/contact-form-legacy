@@ -3,8 +3,11 @@ import './App.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
-// 文字数をコードポイント単位で数える（String.length だとサロゲートペアの文字 𠮷・絵文字などが2文字と数えられるため）
-const countChars = (value) => [...value].length;
+// 文字数を見た目の1文字（書記素クラスタ）単位で数える。
+// String.length ではサロゲートペアの文字（𠮷・😀）が2文字、[...value].length でも
+// ZWJ でつないだ絵文字（👨‍👩‍👧）や結合文字（か + ゛）が複数文字と数えられるため。
+const graphemeSegmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+const countChars = (value) => [...graphemeSegmenter.segment(value)].length;
 
 function App() {
   const [name, setName] = useState('');

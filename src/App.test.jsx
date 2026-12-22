@@ -23,6 +23,19 @@ const WHITESPACE_ONLY = [
   ['空白の混在', ' \u3000\t\n'],
 ]
 
+// 見た目は1文字だが、String.length やコードポイント数では複数と数えられる文字
+const MULTI_CODE_UNIT_CHARS = [
+  ['サロゲートペアの漢字', '𠮷'],
+  ['サロゲートペアの絵文字', '😀'],
+  ['ZWJ でつないだ絵文字', '👨\u200d👩\u200d👧'],
+  ['肌の色を指定した絵文字', '👍🏽'],
+  ['国旗の絵文字', '🇯🇵'],
+  ['結合文字の濁点を使ったかな', 'か\u3099'],
+]
+
+// 上限の境界値テストに使う、最もコード単位の多い1文字
+const FAMILY_EMOJI = '👨\u200d👩\u200d👧'
+
 const TITLE = {
   input: 'お問い合わせフォーム',
   confirm: '入力内容の確認',
@@ -170,24 +183,32 @@ describe('App', () => {
         expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
       })
 
-      test.each([
-        ['下限未満', '𠮷', '名前は2文字以上で入力してください'],
-        ['上限超過', '𠮷'.repeat(51), '名前は50文字以内で入力してください'],
-      ])('サロゲートペアの文字は1文字と数える: %s（%s）はエラーになり、確認画面に進まない', (_, name, expected) => {
-        render(<App />)
-        goToConfirm({ ...VALID, name })
-        expect(screen.getByText(expected)).toBeInTheDocument()
-        expectStayOnInput()
-      })
+      describe('見た目の1文字を1文字と数える', () => {
+        test.each(MULTI_CODE_UNIT_CHARS)('%s（%s）1文字だけは文字数不足エラーになり、確認画面に進まない', (_, char) => {
+          render(<App />)
+          goToConfirm({ ...VALID, name: char })
+          expect(screen.getByText('名前は2文字以上で入力してください')).toBeInTheDocument()
+          expectStayOnInput()
+        })
 
-      test.each([
-        ['下限ちょうど', '𠮷野'],
-        ['絵文字を含む下限ちょうど', 'あ😀'],
-        ['上限ちょうど', '𠮷'.repeat(50)],
-      ])('サロゲートペアの文字は1文字と数える: %s（%s）は通る', (_, name) => {
-        render(<App />)
-        goToConfirm({ ...VALID, name })
-        expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        test.each(MULTI_CODE_UNIT_CHARS)('%s（%s）2文字は通る', (_, char) => {
+          render(<App />)
+          goToConfirm({ ...VALID, name: char.repeat(2) })
+          expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        })
+
+        test('ZWJ でつないだ絵文字 50文字は通る', () => {
+          render(<App />)
+          goToConfirm({ ...VALID, name: FAMILY_EMOJI.repeat(50) })
+          expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        })
+
+        test('ZWJ でつないだ絵文字 51文字は文字数超過エラーになり、確認画面に進まない', () => {
+          render(<App />)
+          goToConfirm({ ...VALID, name: FAMILY_EMOJI.repeat(51) })
+          expect(screen.getByText('名前は50文字以内で入力してください')).toBeInTheDocument()
+          expectStayOnInput()
+        })
       })
     })
 
@@ -305,23 +326,36 @@ describe('App', () => {
         expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
       })
 
-      test.each([
-        ['下限未満', 9, 'お問い合わせ内容は10文字以上で入力してください'],
-        ['上限超過', 1001, 'お問い合わせ内容は1000文字以内で入力してください'],
-      ])('サロゲートペアの文字は1文字と数える: %s（😀 × %i）はエラーになり、確認画面に進まない', (_, length, expected) => {
-        render(<App />)
-        goToConfirm({ ...VALID, message: '😀'.repeat(length) })
-        expect(screen.getByText(expected)).toBeInTheDocument()
-        expectStayOnInput()
-      })
+      describe('見た目の1文字を1文字と数える', () => {
+        test.each(MULTI_CODE_UNIT_CHARS)('%s（%s）9文字は文字数不足エラーになり、確認画面に進まない', (_, char) => {
+          render(<App />)
+          goToConfirm({ ...VALID, message: char.repeat(9) })
+          expect(
+            screen.getByText('お問い合わせ内容は10文字以上で入力してください'),
+          ).toBeInTheDocument()
+          expectStayOnInput()
+        })
 
-      test.each([
-        ['下限ちょうど', 10],
-        ['上限ちょうど', 1000],
-      ])('サロゲートペアの文字は1文字と数える: %s（😀 × %i）は通る', (_, length) => {
-        render(<App />)
-        goToConfirm({ ...VALID, message: '😀'.repeat(length) })
-        expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        test.each(MULTI_CODE_UNIT_CHARS)('%s（%s）10文字は通る', (_, char) => {
+          render(<App />)
+          goToConfirm({ ...VALID, message: char.repeat(10) })
+          expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        })
+
+        test('ZWJ でつないだ絵文字 1000文字は通る', () => {
+          render(<App />)
+          goToConfirm({ ...VALID, message: FAMILY_EMOJI.repeat(1000) })
+          expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        })
+
+        test('ZWJ でつないだ絵文字 1001文字は文字数超過エラーになり、確認画面に進まない', () => {
+          render(<App />)
+          goToConfirm({ ...VALID, message: FAMILY_EMOJI.repeat(1001) })
+          expect(
+            screen.getByText('お問い合わせ内容は1000文字以内で入力してください'),
+          ).toBeInTheDocument()
+          expectStayOnInput()
+        })
       })
     })
 
