@@ -3,6 +3,9 @@ import './App.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
+// 文字数をコードポイント単位で数える（String.length だとサロゲートペアの文字 𠮷・絵文字などが2文字と数えられるため）
+const countChars = (value) => [...value].length;
+
 function App() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -23,9 +26,9 @@ function App() {
     // 名前のバリデーション
     if (!trimmedName) {
       newErrors.name = '名前を入力してください';
-    } else if (trimmedName.length < 2) {
+    } else if (countChars(trimmedName) < 2) {
       newErrors.name = '名前は2文字以上で入力してください';
-    } else if (trimmedName.length > 50) {
+    } else if (countChars(trimmedName) > 50) {
       newErrors.name = '名前は50文字以内で入力してください';
     }
 
@@ -39,9 +42,9 @@ function App() {
     // メッセージのバリデーション
     if (!trimmedMessage) {
       newErrors.message = 'お問い合わせ内容を入力してください';
-    } else if (trimmedMessage.length < 10) {
+    } else if (countChars(trimmedMessage) < 10) {
       newErrors.message = 'お問い合わせ内容は10文字以上で入力してください';
-    } else if (trimmedMessage.length > 1000) {
+    } else if (countChars(trimmedMessage) > 1000) {
       newErrors.message = 'お問い合わせ内容は1000文字以内で入力してください';
     }
 
