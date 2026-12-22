@@ -6,8 +6,15 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 // 文字数を見た目の1文字（書記素クラスタ）単位で数える。
 // String.length ではサロゲートペアの文字（𠮷・😀）が2文字、[...value].length でも
 // ZWJ でつないだ絵文字（👨‍👩‍👧）や結合文字（か + ゛）が複数文字と数えられるため。
-const graphemeSegmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
-const countChars = (value) => [...graphemeSegmenter.segment(value)].length;
+// Intl.Segmenter が使えない古いブラウザ（Firefox 124 以前など）では、コードポイント単位で数える
+// （サロゲートペアは1文字になるが、ZWJ でつないだ絵文字や結合文字は複数文字と数えられる）。
+const countChars = (value) => {
+  if (typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+    return [...segmenter.segment(value)].length;
+  }
+  return [...value].length;
+};
 
 function App() {
   const [name, setName] = useState('');

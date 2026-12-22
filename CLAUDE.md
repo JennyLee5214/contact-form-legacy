@@ -34,6 +34,7 @@ npx vitest run -t "フォームのタイトルが表示される"
   - メール: 必須、`EMAIL_PATTERN`（`ローカル部@ドメイン.TLD` 形式、空白・複数の `@`・空のドメインラベル不可）に一致すること（`input type="text"`）
   - お問い合わせ内容: 必須、10〜1000 文字
   - 文字数は `countChars()`（`Intl.Segmenter` の `granularity: 'grapheme'`）で見た目の 1 文字（書記素クラスタ）単位に数える。`String.length` ではサロゲートペアの文字（`𠮷`・`😀`）が、`[...value].length` でも ZWJ でつないだ絵文字（`👨‍👩‍👧`）や結合文字（か + `゛`）が複数文字になるため使わない
+  - `Intl.Segmenter` が使えない古いブラウザ（Firefox 124 以前など）では、`countChars()` はコードポイント単位（`[...value].length`）で数えるフォールバックになる。判定は呼び出しごとに行うので、テストでは `vi.stubGlobal` で `Intl.Segmenter` を消して再現できる（テスト内の `stubIntlWithoutSegmenter`）
   - state には入力値をそのまま保持する（「戻る」で入力欄は入力したままの値に戻る）。`trimmedName` / `trimmedEmail` / `trimmedMessage` をレンダーごとに算出し、バリデーション・確認画面の表示・送信データはすべてこの trim 済みの値を使う
 - 「新しいお問い合わせ」ボタンでは全 state をインラインでリセットしている。
 

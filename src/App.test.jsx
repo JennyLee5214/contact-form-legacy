@@ -36,6 +36,12 @@ const MULTI_CODE_UNIT_CHARS = [
 // 上限の境界値テストに使う、最もコード単位の多い1文字
 const FAMILY_EMOJI = '👨\u200d👩\u200d👧'
 
+// Intl.Segmenter が使えない古いブラウザを再現する（Segmenter 以外の Intl の機能はそのまま使える）。
+// 解除は afterEach の vi.unstubAllGlobals() で行う
+const stubIntlWithoutSegmenter = () => {
+  vi.stubGlobal('Intl', Object.create(Intl, { Segmenter: { value: undefined } }))
+}
+
 const TITLE = {
   input: 'お問い合わせフォーム',
   confirm: '入力内容の確認',
@@ -210,6 +216,30 @@ describe('App', () => {
           expectStayOnInput()
         })
       })
+
+      describe('Intl.Segmenter が使えない環境ではサロゲートペアの文字を1文字と数える', () => {
+        beforeEach(stubIntlWithoutSegmenter)
+        afterEach(() => vi.unstubAllGlobals())
+
+        test.each([
+          ['下限未満', 1, '名前は2文字以上で入力してください'],
+          ['上限超過', 51, '名前は50文字以内で入力してください'],
+        ])('%s（𠮷 × %i）はエラーになり、確認画面に進まない', (_, length, expected) => {
+          render(<App />)
+          goToConfirm({ ...VALID, name: '𠮷'.repeat(length) })
+          expect(screen.getByText(expected)).toBeInTheDocument()
+          expectStayOnInput()
+        })
+
+        test.each([
+          ['下限ちょうど', 2],
+          ['上限ちょうど', 50],
+        ])('%s（𠮷 × %i）は通る', (_, length) => {
+          render(<App />)
+          goToConfirm({ ...VALID, name: '𠮷'.repeat(length) })
+          expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
+        })
+      })
     })
 
     describe('メールアドレス', () => {
@@ -355,6 +385,30 @@ describe('App', () => {
             screen.getByText('お問い合わせ内容は1000文字以内で入力してください'),
           ).toBeInTheDocument()
           expectStayOnInput()
+        })
+      })
+
+      describe('Intl.Segmenter が使えない環境ではサロゲートペアの文字を1文字と数える', () => {
+        beforeEach(stubIntlWithoutSegmenter)
+        afterEach(() => vi.unstubAllGlobals())
+
+        test.each([
+          ['下限未満', 9, 'お問い合わせ内容は10文字以上で入力してください'],
+          ['上限超過', 1001, 'お問い合わせ内容は1000文字以内で入力してください'],
+        ])('%s（😀 × %i）はエラーになり、確認画面に進まない', (_, length, expected) => {
+          render(<App />)
+          goToConfirm({ ...VALID, message: '😀'.repeat(length) })
+          expect(screen.getByText(expected)).toBeInTheDocument()
+          expectStayOnInput()
+        })
+
+        test.each([
+          ['下限ちょうど', 10],
+          ['上限ちょうど', 1000],
+        ])('%s（😀 × %i）は通る', (_, length) => {
+          render(<App />)
+          goToConfirm({ ...VALID, message: '😀'.repeat(length) })
+          expect(screen.getByText(TITLE.confirm)).toBeInTheDocument()
         })
       })
     })
